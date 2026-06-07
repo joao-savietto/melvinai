@@ -1,0 +1,22 @@
+git+https://github.com/joao-savietto/fastllm@main
+pynput==1.8.1
+mss==10.1.0
+pillow>=9.5.0
+opencv-python>=4.7.0
+PyAutoGUI==0.9.54
+piper-tts==1.3.0
+onnxruntime-gpu==1.23.2
+pywebview[qt]==6.1
+PyQt5==5.15.10
+PyQtWebEngine==5.15.6
+pyperclip==1.11.0
+nltk==3.9.3
+textual>=0.47.0
+rich>=13.7.0
+# Note: whisper-cpp-python may need CPU-only installation for some systems
+# If you get GGML errors, use: pip uninstall whisper-cpp-python && pip install whisper-cpp-python[cpu]
+# whisper-cpp-python==0.2.0
+
+# Optional: PyAudio for push-to-listen voice recording (requires portaudio)
+# On Linux: sudo apt-get install portaudio19-dev python3-pyaudio
+pyaudio>=0.2.13

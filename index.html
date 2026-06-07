@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melvin IA</title>
+    
+    <!-- Bootstrap CSS (CDN - download to /assets/bootstrap.min.css for offline use) -->
+    <link href="/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome Icons (optional, CDN - download to /assets/fontawesome-free-6.4.0-web/ if needed) -->
+    <link href="/css/all.min.css" rel="stylesheet">
+    
+    <!-- Marked.js for Markdown support (/assets/marked.umd.min.js is the library file location) -->
+    <script src="/js/marked.umd.min.js"></script>
+
+    <!-- Highlight.js (Local) -->
+    <link href="/css/atom-one-dark.min.css" rel="stylesheet">
+    <script src="/js/highlight.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link href="/css/custom.css" rel="stylesheet">
+<style>
+/* Remove explicit height calculation, let Flexbox handle it */
+#chatMessages {
+  /* height: calc(100vh - 130px); Removed */
+}
+
+/* Ensure messages are laid out in a row with spacing */
+.message-row {
+  display: flex;
+  gap: 0.75rem !important; /* explicit horizontal gap for bubble separation */
+  align-items: flex-start;
+  margin-bottom: 0.5rem !important; /* vertical space between message rows */
+  width: 100%;
+}
+
+.message-row > div {
+  min-width: 0; /* Crucial: allows flex children to shrink below content width */
+}
+
+.message-group, .user-message {
+  max-width: 85%; /* Prevent bubbles from taking full width of chat */
+}
+
+/* Agent bubble (left side) */
+.agent-message .message-content {
+  background: linear-gradient(135deg, #7f00ff, #e040fb);
+  color: white;
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.bubble-commons{
+  display: block;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* User bubble (right side) */
+.user-message .message-content {  
+  background: linear-gradient(135deg, #0d6efd, #0a4c9b);
+  color: white;
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  text-align: left;
+  /* margin-left: auto; push to the right */
+
+}
+
+/* Pre tag internal scrolling */
+.code-block-wrapper {
+  width: 100%;
+}
+.message-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+  background-color: #1e1e1e;
+  padding: 36px 12px 12px 12px;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.message-content small {
+  color: white;
+  font-size: 0.75rem;
+  margin-bottom: 4px;
+}
+
+/* Reduce spacing between message content and timestamp */
+.chat-bubble .message-content + div {
+  margin-top: 0;
+}
+
+/* Timestamp styling for both agent and user bubbles */
+.agent-message small,
+.user-message small {
+  color: white;
+  font-size: 0.75rem;
+  margin-bottom: 4px;
+  min-width: fit-content;
+}
+
+/* Override Bootstrap code style within chat bubbles for better contrast */
+.agent-message code,
+.user-message code {
+  color: #e6e6e6; /* Light gray/white text */
+  background-color: rgba(0, 0, 0, 0.3); /* Semi-transparent dark background */
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.agent-message pre code,
+.user-message pre code {
+  background-color: transparent;
+  padding: 0;
+}
+
+/* Push-to-listen overlay */
+#listeningOverlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.75);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+#listeningOverlay.active {
+  display: flex;
+}
+
+.listening-container {
+  text-align: center;
+}
+
+.listening-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.listening-ring .ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 3px solid #7f00ff;
+  animation: ringPulseAnim 1.5s ease-out infinite;
+}
+
+.listening-ring .ring:nth-child(1) { width: 40px; height: 40px; animation-delay: 0s; }
+.listening-ring .ring:nth-child(2) { width: 70px; height: 70px; animation-delay: 0.3s; }
+.listening-ring .ring:nth-child(3) { width: 100px; height: 100px; animation-delay: 0.6s; }
+
+.listening-icon-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  font-size: 2rem;
+  color: white;
+  line-height: 1;
+}
+
+@keyframes ringPulseAnim {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+
+.listening-spin-icon {
+  animation: spinIcon 2s linear infinite;
+}
+
+@keyframes spinIcon {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+</style>
+
+<style>img[src="/assets/default-avatar.png"]{display:none;}</style>
+</head>
+<body class="bg-black text-white" style="height: 100vh; overflow: hidden;">
+    <div class="d-flex flex-column h-100">
+        
+        <!-- Header Section -->
+        <header class="py-3" style="background: transparent;">
+            <div class="container d-flex align-items-center justify-content-between px-4" style="max-width: 900px;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="position-relative">
+                        <img src="/assets/assistant.png" 
+                             alt="Assistant Avatar"
+                             class="rounded-circle"
+                             style="width: 40px; height: 40px;">
+                    </div>
+                    <div>
+                        <h5 class="mb-0 text-white fw-bold">Melvin IA</h5>
+                    </div>
+                </div>
+                
+                <!-- Header Actions -->
+                <div class="d-flex gap-2">
+                    <button class="btn btn-dark rounded-circle p-2 border border-secondary" 
+                            title="Limpar Chat"
+                            onclick="clearChat()"
+                            style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-trash small"></i>
+                    </button>
+                    <button class="btn btn-dark rounded-circle p-2 border border-secondary" 
+                            style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;"
+                            title="Configurações"
+                            data-bs-toggle="modal" data-bs-target="#settingsModal">
+                        <i class="fas fa-cog small"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Messages Area -->
+        <div class="container flex-grow-1 d-flex flex-column" style="max-width: 900px; overflow: hidden;">
+            <main class="flex-grow-1 overflow-y-auto py-4 px-4 d-flex flex-column gap-2"
+                  id="chatMessages">
+            </main>
+        </div>
+
+        <!-- Input Section -->
+        <footer class="py-3">
+            <div class="container" style="max-width: 900px;">
+                
+            <div class="d-flex align-items-center gap-1 bg-dark rounded-4 p-2 border border-secondary shadow-lg">
+
+                <!-- Attachment Button (visible when file selected) -->
+                <button id="attachBtn" 
+                        type="button"
+                        class="btn btn-link text-secondary px-2 py-2 d-none hover-opacity attachment-btn position-relative text-decoration-none"
+                        title="Alterar ou remover anexo">
+                    <i class="fas fa-paperclip fs-5"></i>
+                </button>
+
+                <!-- Auto Screenshot Button -->
+                <button type="button" 
+                        id="autoScreenshotBtn"
+                        class="btn btn-link text-primary px-2 py-2 hover-opacity text-decoration-none"
+                        title="Capturar tela automaticamente (Ativado)">
+                    <i class="fas fa-desktop fs-5"></i>
+                </button>
+
+                <!-- File Input (hidden) -->
+                <button type="button" 
+                        onclick="document.getElementById('fileInput').click()"
+                        class="btn btn-link text-secondary px-2 py-2 hover-opacity text-decoration-none">
+                    <i class="fas fa-plus fs-5"></i>
+                </button>
+
+            <!-- Main Input Area -->
+            <div class="flex-grow-1 d-flex flex-column position-relative py-1">
+                 <!-- Inline Image Preview -->
+                 <div id="inlineImagePreview" class="d-none ms-2 mt-2 mb-1 position-relative" style="width: fit-content;">
+                     <img id="inlinePreviewImg" src="" alt="Prévia" class="rounded shadow-sm" style="max-height: 60px; max-width: 60px; object-fit: cover;">
+                     <button type="button" id="removeImageBtn" class="btn btn-dark rounded-circle position-absolute shadow" style="top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #495057; z-index: 10;">
+                         <i class="fas fa-times" style="font-size: 10px; color: #ced4da;"></i>
+                     </button>
+                 </div>
+                 
+                 <!-- Inline File Preview -->
+                 <div id="inlineFilePreview" class="d-none ms-2 mt-2 mb-1 position-relative align-items-center gap-2 bg-dark rounded px-3 py-2 border border-secondary" style="width: fit-content;">
+                     <i class="fas fa-file-alt text-primary fs-4"></i>
+                     <span id="inlineFileName" class="text-white small mb-0 truncate-text" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></span>
+                     <button type="button" id="removeFileBtn" class="btn btn-dark rounded-circle position-absolute shadow" style="top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #495057; z-index: 10;">
+                         <i class="fas fa-times" style="font-size: 10px; color: #ced4da;"></i>
+                     </button>
+                 </div>
+
+                 <textarea 
+                     id="messageInput" 
+                     class="form-control bg-transparent text-white border-0 shadow-none ps-2 mt-1 mb-1"
+                     placeholder="Mensagem para o Assistente..."
+                     rows="1"
+                     style="resize: none; overflow-y: hidden;"></textarea>
+                 
+            </div>
+
+            
+                <!-- Send Button -->
+                <button type="submit"
+                        id="sendBtn" 
+                        class="btn btn-primary rounded-circle p-2 d-flex align-items-center justify-content-center hover-opacity"
+                        style="width: 40px; height: 40px;">
+                    <i class="fas fa-paper-plane text-white small"></i>
+                    
+                    <!-- Attachment Icon (shown when file selected) -->
+                    <div id="attachmentIconContainer"
+                         class="position-absolute top-0 start-50 translate-middle bg-primary rounded-circle p-1 hover-opacity d-none">
+                        <img alt=""
+                             class="preview-icon-small border-secondary shadow-sm" 
+                             style="width: 40px; height: 40px;">
+                    </div>
+                </button>
+
+            <!-- File Input (hidden) -->
+            <input type="file"
+                   id="fileInput"
+                   accept="image/*, .pdf,.doc,.docx,.txt"
+                   class="d-none">
+            </div>
+            <div class="text-center mt-2">
+                 <small class="text-secondary" style="font-size: 0.7rem;">A IA pode cometer erros. Por favor, verifique informações importantes.</small>
+            </div>
+            </div>
+        </footer> 
+    </div>
+
+    <!-- Unified Settings Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="width: 95%; max-width: 870px; margin: 10px auto;">
+            <div class="modal-content bg-dark text-white border-secondary" style="height: 500px;">
+                <div class="modal-header border-secondary py-2">
+                    <h5 class="modal-title fs-6" id="settingsModalLabel">Configurações</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 d-flex flex-column" style="overflow: hidden;">
+                    <!-- Top Navigation (Mobile friendly instead of sidebar) -->
+                    <div class="p-2 bg-dark border-bottom border-secondary overflow-auto flex-shrink-0">
+                        <div class="nav nav-pills flex-nowrap gap-2" id="v-pills-tab" role="tablist" style="min-width: min-content;">
+                            <button class="nav-link active text-white py-1 px-3 d-flex align-items-center gap-2 flex-shrink-0" id="v-pills-accessibility-tab" data-bs-toggle="pill" data-bs-target="#v-pills-accessibility" type="button" role="tab" aria-controls="v-pills-accessibility" aria-selected="true" style="font-size: 0.85rem;">
+                                <i class="fas fa-universal-access text-primary"></i> Acessibilidade
+                            </button>
+                            <button class="nav-link text-white py-1 px-3 d-flex align-items-center gap-2 flex-shrink-0" id="v-pills-api-tab" data-bs-toggle="pill" data-bs-target="#v-pills-api" type="button" role="tab" aria-controls="v-pills-api" aria-selected="false" style="font-size: 0.85rem;">
+                                <i class="fas fa-key text-warning"></i> API
+                            </button>
+                            <button class="nav-link text-white py-1 px-3 d-flex align-items-center gap-2 flex-shrink-0" id="v-pills-mcp-tab" data-bs-toggle="pill" data-bs-target="#v-pills-mcp" type="button" role="tab" aria-controls="v-pills-mcp" aria-selected="false" style="font-size: 0.85rem;">
+                                <i class="fas fa-tools text-info"></i> MCP
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Content Area -->
+                    <div class="tab-content flex-grow-1 p-3 overflow-y-auto" id="v-pills-tabContent" style="min-height: 0;">
+                        
+                        <!-- Accessibility Tab Pane -->
+                        <div class="tab-pane fade show active" id="v-pills-accessibility" role="tabpanel" aria-labelledby="v-pills-accessibility-tab">
+                            
+                            <div class="mb-4">
+                                <label class="form-label d-block text-secondary mb-2 small">Tamanho da Fonte</label>
+                                <div class="d-flex align-items-center gap-3 bg-black p-2 rounded border border-secondary">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="adjustFontSize(-1)"><i class="fas fa-minus"></i></button>
+                                    <span id="fontSizeDisplay" class="flex-grow-1 text-center font-monospace small">Padrão</span>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="adjustFontSize(1)"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label d-block text-secondary mb-2 small">Estilo do Texto</label>
+                                <div class="form-check form-switch d-flex align-items-center gap-2 m-0 p-0 ps-5">
+                                    <input class="form-check-input ms-0 mt-0" type="checkbox" id="boldTextToggle" onchange="toggleBoldText()" style="width: 2.5em; height: 1.25em; margin-left: -3em !important; cursor: pointer;">
+                                    <label class="form-check-label mb-0 small pt-1" for="boldTextToggle" style="cursor: pointer;">Texto em Negrito</label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label d-block text-secondary mb-2 small">TTS em Tempo Real</label>
+                                <div class="form-check form-switch d-flex align-items-center gap-2 m-0 p-0 ps-5">
+                                    <input class="form-check-input ms-0 mt-0" type="checkbox" id="streamingTTSToggle" onchange="toggleStreamingTTS()" style="width: 2.5em; height: 1.25em; margin-left: -3em !important; cursor: pointer;">
+                                    <label class="form-check-label mb-0 small pt-1" for="streamingTTSToggle" style="cursor: pointer;">Ler mensagens enquanto são geradas</label>
+                                </div>
+                                <small class="text-secondary d-block mt-1" style="font-size: 0.7rem;">Requer Piper TTS instalado</small>
+                            </div>
+                        </div>
+
+                        <!-- API Tab Pane -->
+                        <div class="tab-pane fade h-100" id="v-pills-api" role="tabpanel" aria-labelledby="v-pills-api-tab" style="min-height: 300px;">
+                            <div class="d-flex flex-column h-100">
+                            <p class="small text-secondary mb-2" style="font-size: 0.75rem;">Configurações da API OpenAI-like:</p>
+                            
+                            <div class="mb-3">
+                                <label for="apiBaseUrl" class="form-label small">Endereço da API (Base URL)</label>
+                                <input type="text" id="apiBaseUrl" class="form-control bg-black text-white border-secondary font-monospace small" placeholder="https://api.example.com/v1">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="apiKey" class="form-label small">Chave de API (API Key)</label>
+                                <input type="password" id="apiKey" class="form-control bg-black text-white border-secondary font-monospace small" placeholder="sk-...">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="apiModel" class="form-label small">Modelo</label>
+                                <input type="text" id="apiModel" class="form-control bg-black text-white border-secondary font-monospace small" placeholder="gpt-4o-mini">
+                            </div>
+                            
+                            <div id="apiFeedback" class="small mb-2 d-none"></div>
+                            
+                            <button type="button" id="saveApiBtn" class="btn btn-primary btn-sm d-flex align-items-center gap-1 justify-content-center w-100" onclick="saveApiConfig()">
+                                <i class="fas fa-save"></i> Salvar Configurações
+                            </button>
+                            </div>
+                        </div>
+
+                        <!-- MCP Tab Pane -->
+                        <div class="tab-pane fade h-100" id="v-pills-mcp" role="tabpanel" aria-labelledby="v-pills-mcp-tab" style="min-height: 300px;">
+                            <div class="d-flex flex-column h-100">
+                            <p class="small text-secondary mb-2" style="font-size: 0.75rem;">Edite o mcp.json:</p>
+                            
+                            <textarea id="mcpEditor" class="form-control bg-black text-success border-secondary font-monospace flex-grow-1 mb-2 small" spellcheck="false" style="resize: none; font-size: 0.8rem;"></textarea>
+                            <div id="mcpFeedback" class="small mb-2 d-none"></div>
+                            
+                            <div class="d-flex justify-content-between mt-auto gap-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 flex-grow-1 justify-content-center" onclick="formatMcpJson()">
+                                    <i class="fas fa-indent"></i> Formatar
+                                </button>
+                                <button type="button" id="saveMcpBtn" class="btn btn-primary btn-sm d-flex align-items-center gap-1 flex-grow-1 justify-content-center" onclick="saveMcpConfig()">
+                                    <i class="fas fa-save"></i> Salvar
+                                </button>
+                            </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<!-- Push-to-listen Overlay -->
+<div id="listeningOverlay">
+    <div class="listening-container">
+        <div class="listening-ring">
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <i class="fas fa-microphone listening-icon-center listening-spin-icon"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Bundle with Popper JS for offline use (/assets/bootstrap.bundle.min.js is the library file location) -->
+<script src="/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js?v=20240315"></script>

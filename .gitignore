@@ -1,0 +1,8 @@
+sfx.txt
+.env
+*__pycache__*
+*.conda
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json

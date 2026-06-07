@@ -1,0 +1,84 @@
+.chat-bubble {
+  margin-bottom: 0.5rem;
+}
+
+.agent-message {
+  text-align: left;
+}
+
+.user-message {
+  text-align: right;
+}
+
+/* Modern Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #444;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Remove border/box-shadow from input to make it blend */
+#messageInput:focus {
+    box-shadow: none;
+    border-color: transparent;
+}
+
+#messageInput {
+    padding-left: 1rem; /* Add left margin to input text */
+}
+
+/* Glassmorphism for floating elements if needed */
+.bg-glass {
+    background: rgba(33, 37, 41, 0.85);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Custom button hover effects */
+.hover-opacity:hover {
+    opacity: 0.8;
+}
+
+/* Ensure footer input area is distinct */
+footer .bg-dark {
+    background-color: #212529 !important; /* Bootstrap dark */
+}
+
+/* Fix for footer alignment */
+@media (min-width: 921px) {
+    footer .container {
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+@media (max-width: 920px) {
+    footer .container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}
+
+/* Remove default margin from paragraphs in chat bubbles */
+.message-content p:last-child {
+    margin-bottom: 0;
+}
+
+/* Accessibility Styles */
+
+/* Force bold text when class is applied to body */
+body.font-weight-bold, 
+body.font-weight-bold * {
+    font-weight: 700 !important;
+}
