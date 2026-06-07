@@ -170,19 +170,6 @@ python melvin_cli.py
 
 ---
 
-## 📚 Metodologia
-
-O desenvolvimento do Melvin AI seguiu uma abordagem iterativa e incremental, com as seguintes etapas:
-
-1. **Pesquisa bibliográfica**: Levantamento de tecnologias assistivas existentes, modelos de STT/TTS para português brasileiro e frameworks de agentes LLM.
-2. **Projeto da arquitetura**: Definição dos componentes, fluxos de dados e interfaces entre módulos, com ênfase em baixo acoplamento e extensibilidade.
-3. **Desenvolvimento do núcleo**: Implementação do backend do agente com FastLLM, integração de ferramentas (bash, CUA, gerenciamento de janelas) e sistema de prompts.
-4. **Integração de voz**: Pipeline de captura de áudio → VAD → Whisper → LLM → Piper TTS, com streaming para redução de latência percebida.
-5. **Interface gráfica**: Desenvolvimento do frontend em HTML/CSS/JS com Bootstrap 5, comunicação bidirecional Python↔JS e design responsivo.
-6. **Agente de uso de computador**: Implementação do CUA com visão (screenshot → análise multimodal → ação), sistema de coordenadas normalizadas e verificação visual pós-ação.
-7. **Testes e validação**: Testes manuais de usabilidade com foco em acessibilidade, ajuste de prompts e parâmetros dos modelos.
-
----
 
 ## 📁 Estrutura de Diretórios
 
@@ -218,23 +205,3 @@ melvin-ai/
 ```
 
 ---
-
-## 👨‍💻 Autor
-
-**João Savietto**
-
-Bacharelado em Ciência de Dados — Universidade Virtual do Estado de São Paulo (UNIVESP)
-
----
-
-## 📄 Licença
-
-Este projeto é disponibilizado como trabalho acadêmico de código aberto. Consulte o arquivo `LICENSE` para informações de uso e distribuição.
-
----
-
-## 🙏 Agradecimentos
-
-- À UNIVESP, pelo suporte e pela estrutura do curso de Ciência de Dados
-- À comunidade open source, pelos projetos que tornaram este trabalho possível: Whisper, Piper TTS, FastLLM, PyAutoGUI e todos os demais
-- A todos que participaram dos testes de usabilidade e forneceram feedback valioso
